@@ -195,8 +195,9 @@ if echo "$response" | grep -q "id"; then
     print_success "Edge function created"
 
     # Restart Deno to pick up new secrets (allow failure in CI)
-    docker compose restart deno >/dev/null 2>&1 || true
-    sleep 3
+    if docker compose restart deno >/dev/null 2>&1; then
+        sleep 3
+    fi
     
     # Test the function
     print_info "10. Testing edge function secret access"

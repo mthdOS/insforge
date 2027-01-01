@@ -44,15 +44,11 @@ else
     print_success "Test function created"
 fi
 
-# Wait for PostgREST schema cache to refresh
-echo "⏳ Waiting for schema cache refresh..."
-sleep 3
-
 # 3. Test RPC POST with JSON body
 echo ""
 print_info "🔧 Test 1: RPC POST with JSON body"
 
-rpc_post_response=$(curl -s -w "\n%{http_code}" -X POST "$API_BASE/database/rpc/$TEST_FUNC" \
+rpc_post_response=$(request_when_found -X POST "$API_BASE/database/rpc/$TEST_FUNC" \
     -H "Authorization: Bearer $AUTH_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"a": 5, "b": 3}')

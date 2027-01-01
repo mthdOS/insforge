@@ -129,8 +129,6 @@ create_status=$(echo "$create_response" | tail -n 1)
 
 if [ "$create_status" -ge 200 ] && [ "$create_status" -lt 300 ]; then
     print_success "Test table created successfully ($create_status)"
-    # Wait for the table to be created and synced
-    sleep 1
 else
     print_fail "Test table creation failed ($create_status)"
     echo "Error: $create_body"
@@ -138,7 +136,7 @@ fi
 
 # Test 5: Create record without ID (should auto-generate)
 print_info "5. Creating record without ID (auto-generate):"
-record1_response=$(curl -s -w "\n%{http_code}" -X POST "$API_URL/database/records/$TEST_TABLE" \
+record1_response=$(request_when_found -X POST "$API_URL/database/records/$TEST_TABLE" \
   -H "Authorization: Bearer $admin_token" \
   -H "Content-Type: application/json" \
   -d '[{

@@ -118,6 +118,21 @@ register_test_bucket() {
     TEST_BUCKETS_CREATED+=("$bucket_name")
 }
 
+# For the first request to a new table or function, which PostgREST answers with 404 until it
+# reloads its schema cache. Takes curl arguments, repeats the request for up to 10 seconds while
+# the answer is 404, and prints the last body followed by its status on a line of its own.
+request_when_found() {
+    local response
+    for _ in $(seq 100); do
+        response=$(curl -s -w "\n%{http_code}" "$@" || true)
+        if [ "$(echo "$response" | tail -n 1)" != "404" ]; then
+            break
+        fi
+        sleep 0.1
+    done
+    echo "$response"
+}
+
 # Function to get the public anon key from the metadata endpoint (requires admin auth)
 get_anon_key() {
     local admin_token
