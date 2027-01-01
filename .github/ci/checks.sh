@@ -2,9 +2,9 @@
 # Repository-wide checks, side by side. Needs `npm ci`.
 # ESLint, Prettier and the OpenAPI validator look at the files changed since fetch-base.sh's commit.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
-base=$(.avrea/fetch-base.sh)
+base=$(.github/ci/fetch-base.sh)
 
 # changed <pathspec>... : NUL-separated changed files that still exist
 changed() { git diff -z --name-only --diff-filter=ACMR "$base" HEAD -- "$@"; }

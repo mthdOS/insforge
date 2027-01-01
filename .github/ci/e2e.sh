@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the backend's HTTP test scripts against the docker-compose.yml development stack.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 cat > .env <<'ENV'
 POSTGRES_USER=postgres
@@ -16,9 +16,6 @@ INSFORGE_DISABLE_WRITE_RATE_LIMIT=1
 ENV
 
 step() { echo "--- ${SECONDS}s: $*"; }
-
-AVREA_CACHE_IP=$(getent hosts cache.avrea.com | awk '{ print $1; exit }')
-export AVREA_CACHE_IP COMPOSE_FILE=docker-compose.yml:.avrea/compose.yml
 
 step "start the stack"
 docker compose --progress quiet up -d

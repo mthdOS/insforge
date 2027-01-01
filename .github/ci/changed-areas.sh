@@ -16,6 +16,7 @@ else
     case "$file" in
       # Every workspace's dependencies reach every job.
       package.json | */package.json) backend=true frontend=true ;;
+      .github/ci/* | .github/workflows/ci.yml) backend=true frontend=true ;;
       # Only `checks` reads these, and it always runs.
       *.md | docs/* | assets/* | examples/* | openapi/* | .github/* | \
         .agents/* | .claude/* | .codex/*) ;;
