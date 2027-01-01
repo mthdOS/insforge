@@ -6,7 +6,7 @@ import { getConnections } from './utils';
 
 /**
  * End-to-end backup round-trip against a real migrated database, using the
- * real pg_dump/pg_restore binaries (installed in CI by integration-tests.yml).
+ * real pg_dump/pg_restore binaries (part of the runner image in CI).
  *
  * The service reads connection and storage settings from the environment at
  * module load, so env is pointed at the isolated pgsql-test database and a

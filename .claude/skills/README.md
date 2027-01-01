@@ -29,7 +29,7 @@ the other two are generated copies.
 2. Run `scripts/sync-skills.sh` to regenerate the `.claude/` and `.codex/` copies.
 3. Commit all three trees together.
 
-CI (`scripts/sync-skills.sh --check` in `.github/workflows/lint-and-format.yml`)
+CI (`scripts/sync-skills.sh --check` in `.avrea/checks.sh`)
 fails if the copies drift from the canonical source. (Symlinks would avoid the
 duplication but break on Windows checkouts and trip Prettier, so real copies it
 is — until agents agree on a shared skill location.)

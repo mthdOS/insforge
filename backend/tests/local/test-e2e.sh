@@ -128,12 +128,9 @@ response=$(curl -s -w "\n%{http_code}" -X POST "$TEST_API_BASE/database/tables" 
   }")
 test_endpoint "Create table" "$response" "201"
 
-# Wait a bit for table creation to propagate
-sleep 1
-
 # 7. Test Insert Record
 print_info "7. Testing Insert Record"
-response=$(curl -s -w "\n%{http_code}" -X POST "$TEST_API_BASE/database/records/$TEST_TABLE" \
+response=$(request_when_found -X POST "$TEST_API_BASE/database/records/$TEST_TABLE" \
   -H "Authorization: Bearer $admin_token" \
   -H "Content-Type: application/json" \
   -d "[{
@@ -145,7 +142,6 @@ test_endpoint "Insert record" "$response" "201"
 
 # Extract record ID
 # PostgREST returns an empty array on successful insert, so we need to query the table
-sleep 1  # Give PostgREST time to sync
 query_response=$(curl -s "$TEST_API_BASE/database/records/$TEST_TABLE?limit=1&order=created_at.desc" \
   -H "Authorization: Bearer $admin_token")
 RECORD_ID=$(echo "$query_response" | jq -r '.[0].id' 2>/dev/null || echo "")

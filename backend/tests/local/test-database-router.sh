@@ -36,7 +36,7 @@ test_endpoint() {
             -H "Authorization: Bearer $AUTH_TOKEN" \
             -H "Content-Type: application/json")
     elif [ "$method" = "POST" ]; then
-        response=$(curl -s -w "\n%{http_code}" -X POST "$endpoint" \
+        response=$(request_when_found -X POST "$endpoint" \
             -H "Authorization: Bearer $AUTH_TOKEN" \
             -H "Content-Type: application/json" \
             -H "Prefer: return=representation" \
@@ -121,9 +121,6 @@ fi
 
 # 3. Test database router
 print_info "🗄️ Testing database router..."
-
-# Wait for the table to be created and synced
-sleep 3
 
 # Insert data
 test_endpoint "POST" "$API_BASE/database/records/$TEST_TABLE" \
