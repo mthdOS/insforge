@@ -113,6 +113,10 @@ jobs:
   frontend:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [components, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -123,15 +127,17 @@ jobs:
       - run: npm ci
       # The runner image already has the system libraries that Chromium needs.
       - run: npx playwright install --only-shell chromium
-      - run: >-
+      - if: matrix.part == 'e2e'
+        run: npm --workspace @insforge/dashboard run test:ui
+      - if: matrix.part == 'components'
+        run: >-
           npx concurrently --group
-          --names dashboard-unit,dashboard-component,dashboard-e2e,ui-unit,ui-component
+          --names dashboard-unit,dashboard-component,ui-unit,ui-component
           "npm --workspace @insforge/dashboard run test:unit"
           "npm --workspace @insforge/dashboard run test:component"
-          "npm --workspace @insforge/dashboard run test:ui"
           "npm --workspace @insforge/ui run test:unit"
           "npm --workspace @insforge/ui run test:component"
-      - if: failure()
+      - if: failure() && matrix.part == 'e2e'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dashboard-playwright-results
