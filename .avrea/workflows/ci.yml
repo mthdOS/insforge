@@ -1,0 +1,141 @@
+# Runs on Avrea CI (https://docs.avrea.com/avrea-ci/), which reports one check, `ci`, per commit.
+# The files in .github/workflows come from InsForge/InsForge and do not run in this repository.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Every timeout-minutes below is a hard limit. Make the job faster instead of raising it;
+# only a maintainer may.
+jobs:
+  changes:
+    runs-on: avrea-ubuntu-24.04-1-vcpu
+    timeout-minutes: 1
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: areas
+        run: .avrea/changed-areas.sh >> "$GITHUB_OUTPUT"
+
+  # Everything that reads the whole repository, side by side after one npm ci.
+  checks:
+    runs-on: avrea-ubuntu-24.04-8-vcpu-16gb
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: .avrea/checks.sh
+
+  backend-unit:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: avrea-ubuntu-24.04-8-vcpu-16gb
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 20
+      - run: npm ci
+      # No unit test uses a database or a fixed port, so the files can run in parallel.
+      # The excluded files read docs, so they run in `checks`, which no change skips.
+      - run: >-
+          npx vitest run --maxWorkers=8
+          --exclude tests/unit/prefer-request-jwt-claims-migration.test.ts
+          --exclude tests/unit/docs-map.test.ts
+        working-directory: backend
+
+  integration:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    timeout-minutes: 2
+    services:
+      postgres:
+        image: ghcr.io/insforge/postgres:v15.13.2
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: insforge
+        ports:
+          - 5432:5432
+        # The job starts its steps once the server accepts TCP connections. The database
+        # lives in memory because it is thrown away with the job.
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 60
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: npm ci
+      # pg_dump and pg_restore come from the runner image. They must stay below version 17:
+      # newer ones send settings that the Postgres 15 server rejects.
+      - run: pg_restore --version
+      - run: npm run test:integration
+        working-directory: backend
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: .avrea/e2e.sh
+      - if: failure()
+        run: docker compose logs --timestamps
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: avrea-ubuntu-24.04-8-vcpu-16gb
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 20
+      - run: npm ci
+      # The runner image already has the system libraries that Chromium needs.
+      - run: npx playwright install --only-shell chromium
+      - run: >-
+          npx concurrently --group
+          --names dashboard-unit,dashboard-component,dashboard-e2e,ui-unit,ui-component
+          "npm --workspace @insforge/dashboard run test:unit"
+          "npm --workspace @insforge/dashboard run test:component"
+          "npm --workspace @insforge/dashboard run test:ui"
+          "npm --workspace @insforge/ui run test:unit"
+          "npm --workspace @insforge/ui run test:component"
+      - if: failure()
+        uses: avrea-com/upload-artifact@2035da04a68654cc5c931c8a44d22d8ab8fbced7 # v1.0.0
+        with:
+          name: dashboard-playwright-results
+          path: |
+            packages/dashboard/playwright-report/
+            packages/dashboard/test-results/
+          retention-days: 7

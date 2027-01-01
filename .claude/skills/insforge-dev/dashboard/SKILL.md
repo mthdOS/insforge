@@ -58,7 +58,7 @@ Use the lowest test layer that covers the risk. Add one focused regression test 
 Conventions:
 
 - `npm --workspace @insforge/dashboard run test` runs the full Vitest suite: unit plus component.
-- GitHub Actions splits dashboard checks into unit, component, and UI jobs in `.github/workflows/frontend-tests.yml`. Update the workflow when adding or renaming test scripts.
+- CI runs the dashboard unit, component, and UI tests in the `frontend` job of `.avrea/workflows/ci.yml`. Update the workflow when adding or renaming test scripts.
 - Unit tests should avoid React rendering and network mocking. Test data transformations directly.
 - Component tests use Testing Library with `packages/dashboard/src/test/setup.ts`. Mock hooks, services, and host context at the package boundary; assert user-visible behavior and callback effects, not implementation details or CSS class strings.
 - UI smoke tests use Playwright against the local `frontend/` shell. Mock backend API routes in `packages/dashboard/tests/ui/fixtures/`; every mocked route must either fulfill, fallback, or abort. Do not leave requests pending after a test branch.
